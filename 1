@@ -1,0 +1,226 @@
+-- CHEESE ESCAPE HUB V1.1
+-- Made by Vex
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TeleportService = game:GetService("TeleportService")
+local Lighting = game:GetService("Lighting")
+
+local Rayfield = loadstring(game:HttpGet("https://sirius.menu/gen2"))()
+
+local Window = Rayfield:CreateWindow({
+    name = "Cheese Escape",
+    subtitle = "Made by Vex",
+    sidebarLayout = true,
+})
+
+-- TABS
+
+local MainTab = Window:CreateTab({
+    name = "Main",
+    icon = 93364949241311
+})
+
+local PlayerTab = Window:CreateTab({
+    name = "Player",
+    icon = 93364949241311
+})
+
+local SettingsTab = Window:CreateTab({
+    name = "Settings",
+    icon = 93364949241311
+})
+
+-- MAIN TAB
+
+MainTab:CreateSection("Main Features")
+
+MainTab:CreateToggle({
+    name = "Cheese Collect",
+    callback = function(Value)
+        if Value then
+            local Event = ReplicatedStorage:WaitForChild("AddCheese")
+            Event:FireServer()
+        end
+    end,
+})
+
+-- PLAYER ESP
+
+local ESPEnabled = false
+local ESPConnections = {}
+
+local function AddESP(Player)
+    if Player == LocalPlayer then return end
+    if ESPConnections[Player] then return end
+
+    ESPConnections[Player] = Player.CharacterAdded:Connect(function(Character)
+        if not ESPEnabled then return end
+
+        local OldHighlight = Character:FindFirstChild("PlayerESP")
+        if OldHighlight then
+            OldHighlight:Destroy()
+        end
+
+        local Highlight = Instance.new("Highlight")
+        Highlight.Name = "PlayerESP"
+        Highlight.FillColor = Color3.fromRGB(255, 0, 0)
+        Highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+        Highlight.FillTransparency = 0.5
+        Highlight.OutlineTransparency = 0
+        Highlight.Parent = Character
+    end)
+
+    if Player.Character then
+        local Highlight = Instance.new("Highlight")
+        Highlight.Name = "PlayerESP"
+        Highlight.FillColor = Color3.fromRGB(255, 0, 0)
+        Highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+        Highlight.FillTransparency = 0.5
+        Highlight.OutlineTransparency = 0
+        Highlight.Parent = Player.Character
+    end
+end
+
+local function RemoveESP()
+    for _, Player in ipairs(Players:GetPlayers()) do
+        if Player.Character then
+            local Highlight = Player.Character:FindFirstChild("PlayerESP")
+
+            if Highlight then
+                Highlight:Destroy()
+            end
+        end
+    end
+end
+
+PlayerTab:CreateSection("ESP Features")
+
+PlayerTab:CreateToggle({
+    name = "Player ESP",
+    callback = function(Value)
+        ESPEnabled = Value
+
+        if Value then
+            for _, Player in ipairs(Players:GetPlayers()) do
+                AddESP(Player)
+            end
+        else
+            RemoveESP()
+        end
+    end,
+})
+
+Players.PlayerAdded:Connect(function(Player)
+    if ESPEnabled then
+        AddESP(Player)
+    end
+end)
+
+Players.PlayerRemoving:Connect(function(Player)
+    if ESPConnections[Player] then
+        ESPConnections[Player]:Disconnect()
+        ESPConnections[Player] = nil
+    end
+end)
+
+-- SETTINGS TAB
+
+SettingsTab:CreateSection("UI Settings")
+
+SettingsTab:CreateKeybind({
+    name = "Toggle UI",
+    currentKeybind = "RightShift",
+    callback = function()
+        Rayfield:Toggle()
+    end,
+})
+
+SettingsTab:CreateButton({
+    name = "Rejoin Server",
+    callback = function()
+        TeleportService:Teleport(game.PlaceId, LocalPlayer)
+    end,
+})
+
+-- PERFORMANCE MODE
+
+local PerformanceEnabled = false
+local OriginalShadows = Lighting.GlobalShadows
+local OriginalEffects = {}
+
+for _, Object in ipairs(Lighting:GetChildren()) do
+    if Object:IsA("PostEffect") then
+        OriginalEffects[Object] = Object.Enabled
+    end
+end
+
+SettingsTab:CreateToggle({
+    name = "Performance Mode",
+    callback = function(Value)
+        PerformanceEnabled = Value
+
+        if Value then
+            pcall(function()
+                settings().Rendering.QualityLevel =
+                    Enum.QualityLevel.Level01
+            end)
+
+            Lighting.GlobalShadows = false
+
+            for _, Object in ipairs(Lighting:GetChildren()) do
+                if Object:IsA("PostEffect") then
+                    Object.Enabled = false
+                end
+            end
+        else
+            pcall(function()
+                settings().Rendering.QualityLevel =
+                    Enum.QualityLevel.Automatic
+            end)
+
+            Lighting.GlobalShadows = OriginalShadows
+
+            for Object, Enabled in pairs(OriginalEffects) do
+                if Object.Parent then
+                    Object.Enabled = Enabled
+                end
+            end
+        end
+    end,
+})
+
+-- CREDITS
+
+SettingsTab:CreateSection("Credits")
+
+SettingsTab:CreateParagraph({
+    Title = "Made By",
+    Content = "VEX"
+})
+
+SettingsTab:CreateParagraph({
+    Title = "Hub Name",
+    Content = "Cheese Escape Hub"
+})
+
+SettingsTab:CreateParagraph({
+    Title = "Version",
+    Content = "1.1"
+})
+
+SettingsTab:CreateParagraph({
+    Title = "Developer",
+    Content = "Vex - Owner & Creator"
+})
+
+SettingsTab:CreateParagraph({
+    Title = "Special Thanks",
+    Content = "Thank you for using Cheese Escape Hub!"
+})
+
+SettingsTab:CreateParagraph({
+    Title = "Official Message",
+    Content = "Made with care by Vex."
+})
